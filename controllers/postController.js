@@ -20,6 +20,6 @@ exports.viewSingle = async (req, res) => {
     let post = await Post.findSingleById(req.params.id);
     res.render("single-post-screen", { post: post });
   } catch (error) {
-    res.send("Could not find post: 404");
+    res.render("404");
   }
 };
