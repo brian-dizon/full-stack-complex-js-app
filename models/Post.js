@@ -57,27 +57,43 @@ Post.findSingleById = function (id) {
       return;
     }
 
-    let posts = await postsCollection
-      .aggregate([
-        { $match: { _id: new ObjectId(id) } },
-        {
-          $lookup: {
-            from: "users",
-            localField: "author",
-            foreignField: "_id",
-            as: "authorDocument",
-          },
+    let posts = await Post.reuseablePostQuery([{ $match: { _id: new ObjectId(id) } }]);
+
+    if (posts.length) {
+      console.log(posts[0]);
+      resolve(posts[0]);
+    } else {
+      reject();
+    }
+  });
+};
+
+Post.findByAuthorId = function (authorId) {
+  return Post.reuseablePostQuery([{ $match: { author: new ObjectId(authorId) } }, { $sort: { createdDate: -1 } }]);
+};
+
+Post.reuseablePostQuery = function (uniqueOperations) {
+  return new Promise(async (resolve, reject) => {
+    let aggOperations = uniqueOperations.concat([
+      {
+        $lookup: {
+          from: "users",
+          localField: "author",
+          foreignField: "_id",
+          as: "authorDocument",
         },
-        {
-          $project: {
-            title: 1,
-            body: 1,
-            createdDate: 1,
-            author: { $arrayElemAt: ["$authorDocument", 0] },
-          },
+      },
+      {
+        $project: {
+          title: 1,
+          body: 1,
+          createdDate: 1,
+          author: { $arrayElemAt: ["$authorDocument", 0] },
         },
-      ])
-      .toArray();
+      },
+    ]);
+
+    let posts = await postsCollection.aggregate(aggOperations).toArray();
 
     // Clean up author property in each post object
     posts = posts.map((post) => {
@@ -85,16 +101,9 @@ Post.findSingleById = function (id) {
         username: post.author.username,
         avatar: new User(post.author, true).avatar,
       };
-
       return post;
     });
-
-    if (posts) {
-      console.log(posts[0]);
-      resolve(posts[0]);
-    } else {
-      reject();
-    }
+    resolve(posts);
   });
 };
 
