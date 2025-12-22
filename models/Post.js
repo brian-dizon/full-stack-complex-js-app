@@ -50,14 +50,14 @@ Post.prototype.create = function () {
   });
 };
 
-Post.findSingleById = function (id) {
+Post.findSingleById = function (id, visitorId) {
   return new Promise(async (resolve, reject) => {
     if (typeof id != "string" || !ObjectId.isValid(id)) {
       reject();
       return;
     }
 
-    let posts = await Post.reuseablePostQuery([{ $match: { _id: new ObjectId(id) } }]);
+    let posts = await Post.reuseablePostQuery([{ $match: { _id: new ObjectId(id) } }], visitorId);
 
     if (posts.length) {
       console.log(posts[0]);
@@ -72,7 +72,7 @@ Post.findByAuthorId = function (authorId) {
   return Post.reuseablePostQuery([{ $match: { author: new ObjectId(authorId) } }, { $sort: { createdDate: -1 } }]);
 };
 
-Post.reuseablePostQuery = function (uniqueOperations) {
+Post.reuseablePostQuery = function (uniqueOperations, visitorId) {
   return new Promise(async (resolve, reject) => {
     let aggOperations = uniqueOperations.concat([
       {
@@ -88,6 +88,7 @@ Post.reuseablePostQuery = function (uniqueOperations) {
           title: 1,
           body: 1,
           createdDate: 1,
+          authorId: "$author",
           author: { $arrayElemAt: ["$authorDocument", 0] },
         },
       },
@@ -97,6 +98,8 @@ Post.reuseablePostQuery = function (uniqueOperations) {
 
     // Clean up author property in each post object
     posts = posts.map((post) => {
+      post.isVisitorOwner = post.authorId.equals(visitorId);
+
       post.author = {
         username: post.author.username,
         avatar: new User(post.author, true).avatar,
