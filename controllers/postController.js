@@ -7,11 +7,13 @@ exports.create = (req, res) => {
 
   post
     .create()
-    .then(() => {
-      res.send("New post created.");
+    .then((newId) => {
+      req.flash("success", "New post successfully created.");
+      req.session.save(() => res.redirect(`/post/${newId}`));
     })
     .catch((errors) => {
-      res.send(errors);
+      errors.forEach((error) => req.flash("errors", error));
+      req.session.save(() => res.redirect("/create-post"));
     });
 };
 
@@ -29,7 +31,12 @@ exports.viewEditScreen = async (req, res) => {
     // #1. Ask our Post model for the data for this relevant post (title, body content)
     let post = await Post.findSingleById(req.params.id);
     // #2. Render edit screen template
-    res.render("edit-post", { post: post });
+    if (post.authorId == req.visitorId) {
+      res.render("edit-post", { post: post });
+    } else {
+      req.flash("errors", "You don't have permission to perform that action.");
+      req.session.save(() => res.redirect("/"));
+    }
   } catch (error) {
     res.render("404");
   }

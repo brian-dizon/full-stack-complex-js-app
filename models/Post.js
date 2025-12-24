@@ -44,7 +44,7 @@ Post.prototype.create = function () {
     if (!this.errors.length) {
       postsCollection
         .insertOne(this.data)
-        .then(() => resolve())
+        .then((info) => resolve(info.insertedId))
         .catch(() => this.errors.push("Please try again later."));
     } else {
       reject(this.errors);
