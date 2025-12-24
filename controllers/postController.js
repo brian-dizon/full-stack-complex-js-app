@@ -26,18 +26,32 @@ exports.viewSingle = async (req, res) => {
   }
 };
 
-exports.viewEditScreen = async (req, res) => {
+// exports.viewEditScreen = async (req, res) => {
+//   try {
+//     // #1. Ask our Post model for the data for this relevant post (title, body content)
+//     let post = await Post.findSingleById(req.params.id);
+//     // #2. Render edit screen template
+//     if (post.authorId == req.visitorId) {
+//       res.render("edit-post", { post: post });
+//     } else {
+//       req.flash("errors", "You don't have permission to perform that action.");
+//       req.session.save(() => res.redirect("/"));
+//     }
+//   } catch (error) {
+//     res.render("404");
+//   }
+// };
+
+exports.viewEditScreen = async function (req, res) {
   try {
-    // #1. Ask our Post model for the data for this relevant post (title, body content)
-    let post = await Post.findSingleById(req.params.id);
-    // #2. Render edit screen template
-    if (post.authorId == req.visitorId) {
+    let post = await Post.findSingleById(req.params.id, req.visitorId);
+    if (post.isVisitorOwner) {
       res.render("edit-post", { post: post });
     } else {
-      req.flash("errors", "You don't have permission to perform that action.");
+      req.flash("errors", "You do not have permission to perform that action.");
       req.session.save(() => res.redirect("/"));
     }
-  } catch (error) {
+  } catch {
     res.render("404");
   }
 };
