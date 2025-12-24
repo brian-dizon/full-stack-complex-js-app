@@ -1,4 +1,14 @@
 const User = require("../models/User");
+const Post = require("../models/Post");
+
+exports.mustBeLoggedIn = (req, res, next) => {
+  if (req.session.user) {
+    next();
+  } else {
+    req.flash("errors", "You must be logged in to perform this action");
+    req.session.save(() => res.redirect("/"));
+  }
+};
 
 exports.login = (req, res) => {
   let user = new User(req.body);
@@ -35,8 +45,34 @@ exports.register = (req, res) => {
 
 exports.home = (req, res) => {
   if (req.session.user) {
-    res.render("home-dashboard", { avatar: req.session.user.avatar, username: req.session.user.username });
+    res.render("home-dashboard");
   } else {
-    res.render("home-guest", { errors: req.flash("errors"), registrationErrors: req.flash("registrationErrors") });
+    res.render("home-guest", { registrationErrors: req.flash("registrationErrors") });
   }
+};
+
+exports.ifUserExists = (req, res, next) => {
+  User.findByUsername(req.params.username)
+    .then((userDocument) => {
+      req.profileUser = userDocument;
+      next();
+    })
+    .catch(() => {
+      res.render("404");
+    });
+};
+
+exports.profilePostsScreen = (req, res) => {
+  // ask our Post model for posts by a certain author id
+  Post.findByAuthorId(req.profileUser._id)
+    .then((posts) => {
+      res.render("profile", {
+        posts: posts,
+        profileUsername: req.profileUser.username,
+        profileAvatar: req.profileUser.avatar,
+      });
+    })
+    .catch(() => {
+      res.render("404");
+    });
 };
