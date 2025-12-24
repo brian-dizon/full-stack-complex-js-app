@@ -1,6 +1,7 @@
 const postsCollection = require("../db").db("ComplexApp").collection("posts");
 const ObjectId = require("mongodb").ObjectId;
 const res = require("express/lib/response");
+const sanitizeHTML = require("sanitize-html");
 const User = require("./User");
 
 let Post = function (data, userid, requestdPostId) {
@@ -20,8 +21,14 @@ Post.prototype.cleanUp = function () {
 
   // Get rid of any bogus properties
   this.data = {
-    title: this.data.title.trim(),
-    body: this.data.body.trim(),
+    title: sanitizeHTML(this.data.title.trim(), {
+      allowedTags: [],
+      allowedAttributes: {},
+    }),
+    body: sanitizeHTML(this.data.body.trim(), {
+      allowedTags: [],
+      allowedAttributes: {},
+    }),
     createdDate: new Date(),
     author: new ObjectId(this.userid),
   };
