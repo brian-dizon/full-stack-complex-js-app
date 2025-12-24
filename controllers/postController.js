@@ -79,3 +79,15 @@ exports.edit = async (req, res) => {
       req.session.save(() => res.redirect("/"));
     });
 };
+
+exports.delete = async (req, res) => {
+  Post.delete(req.params.id, req.visitorId)
+    .then(() => {
+      req.flash("success", "Post successfully deleted");
+      req.session.save(() => res.redirect(`/profile/${req.session.user.username}`));
+    })
+    .catch(() => {
+      req.flash("errors", "You are not authorized to perform that action");
+      req.session.save(() => res.redirect("/"));
+    });
+};
