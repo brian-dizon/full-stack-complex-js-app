@@ -47,7 +47,7 @@ exports.home = (req, res) => {
   if (req.session.user) {
     res.render("home-dashboard");
   } else {
-    res.render("home-guest", { errors: req.flash("errors"), registrationErrors: req.flash("registrationErrors") });
+    res.render("home-guest", { registrationErrors: req.flash("registrationErrors") });
   }
 };
 

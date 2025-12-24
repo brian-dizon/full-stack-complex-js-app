@@ -34,3 +34,27 @@ exports.viewEditScreen = async (req, res) => {
     res.render("404");
   }
 };
+
+exports.edit = async (req, res) => {
+  let post = new Post(req.body, req.visitorId, req.params.id);
+  post
+    .update()
+    .then((status) => {
+      // The post was successfully updated in the db
+      // OR, user did have permission, but there were validation errors
+      if (status == "success") {
+        // Post was updated in db
+        req.flash("success", "Post successfully updated");
+        req.session.save(() => res.redirect(`/post/${req.params.id}/edit`));
+      } else {
+        post.errors.forEach((error) => req.flash("errors", error));
+        req.session.save(() => res.redirect(`/post/${req.params.id}/edit`));
+      }
+    })
+    .catch(() => {
+      // A post with the requested id doesn't exist
+      // Or, if the current visitor is not the owner of the requested post
+      req.flash("errors", "You are not authorized to perform that action");
+      req.session.save(() => res.redirect("/"));
+    });
+};

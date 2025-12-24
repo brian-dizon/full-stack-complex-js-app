@@ -1,11 +1,13 @@
 const postsCollection = require("../db").db("ComplexApp").collection("posts");
 const ObjectId = require("mongodb").ObjectId;
+const res = require("express/lib/response");
 const User = require("./User");
 
-let Post = function (data, userid) {
+let Post = function (data, userid, requestdPostId) {
   this.data = data;
   this.errors = [];
   this.userid = userid;
+  this.requestdPostId = requestdPostId;
 };
 
 Post.prototype.cleanUp = function () {
@@ -72,6 +74,19 @@ Post.findByAuthorId = function (authorId) {
   return Post.reuseablePostQuery([{ $match: { author: new ObjectId(authorId) } }, { $sort: { createdDate: -1 } }]);
 };
 
+Post.prototype.actuallyUpdate = function () {
+  return new Promise(async (resolve, reject) => {
+    this.cleanUp();
+    this.validate();
+    if (!this.errors.length) {
+      postsCollection.findOneAndUpdate({ _id: new ObjectId(this.requestdPostId) }, { $set: { title: this.data.title, body: this.data.body } });
+      resolve("success");
+    } else {
+      resolve("failure");
+    }
+  });
+};
+
 Post.reuseablePostQuery = function (uniqueOperations, visitorId) {
   return new Promise(async (resolve, reject) => {
     let aggOperations = uniqueOperations.concat([
@@ -107,6 +122,22 @@ Post.reuseablePostQuery = function (uniqueOperations, visitorId) {
       return post;
     });
     resolve(posts);
+  });
+};
+
+Post.prototype.update = function () {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let post = await Post.findSingleById(this.requestdPostId, this.userid);
+      if (post.isVisitorOwner) {
+        // Update the db
+        let status = await this.actuallyUpdate();
+        resolve(status);
+      } else {
+      }
+    } catch (error) {
+      reject();
+    }
   });
 };
 
